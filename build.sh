@@ -14,7 +14,7 @@ rm -rf out && mkdir -p out/stubs out/classes
 "$JAVAC" --release 21 -d out/stubs stubs/org/jetbrains/annotations/*.java
 CP=$(find "$PAPER_DIR/libraries" -name '*.jar' | tr '\n' ':')$SLIMEFUN:$GEYSER:out/stubs
 "$JAVAC" --release 21 -nowarn -cp "$CP" -d out/classes src/sfblocks/*.java
-cp src/plugin.yml src/config.yml out/classes/
+cp src/plugin.yml src/config.yml guide.txt out/classes/
 cp -r src/lang out/classes/
 rm -f SfBlocks.jar
 "$JAR" cf SfBlocks.jar -C out/classes .

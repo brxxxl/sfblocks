@@ -668,6 +668,9 @@ final class Guide implements Listener {
     void loadIcons() {
         icons.clear();
         File f = iconFile();
+        if (!f.isFile() && plugin.getResource("guide.txt") != null) {
+            plugin.saveResource("guide.txt", false);  // the list the released pack was built from
+        }
         if (!f.isFile()) {
             return;
         }
