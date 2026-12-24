@@ -1,8 +1,13 @@
-"""Builds the SfBlocks resource packs and Geyser mappings from the server's note block states and the Tech Reborn textures.
+"""Builds the SfBlocks resource packs and Geyser mappings.
 
-Inputs (next to this script): states.txt (written by the plugin), textures/ (Tech Reborn PNGs, MIT).
+Inputs (next to this script): states.txt and items.txt (written by the plugin: the note block states it uses, and
+`/sfblocks items`, every Slimefun item with its custom_model_data number), textures/ (Tech Reborn PNGs, MIT),
+art.py (the drawn item sprites and machine faces), vanilla_items.json (the vanilla definitions of the items the
+pack extends, so items without a Slimefun number keep their look).
 Outputs in dist/: sfblocks-java.zip (server resource pack), sfblocks-bedrock.mcpack (Geyser packs/),
 sfblocks_blocks.json and sfblocks_items.json (Geyser custom_mappings/), java.sha1.
+
+Usage: python make_packs.py [--machines techreborn|drawn]   (machine textures: Tech Reborn's, the default, or art.py's)
 """
 
 import hashlib
@@ -10,19 +15,27 @@ import io
 import json
 import re
 import shutil
+import sys
 import uuid
 import zipfile
 from pathlib import Path
 
 from PIL import Image
 
+import art
+
 HERE = Path(__file__).parent
 TR = HERE / "textures"
 DIST = HERE / "dist"
 
+MACHINE_ART = sys.argv[sys.argv.index("--machines") + 1] if "--machines" in sys.argv else "techreborn"
+assert MACHINE_ART in ("techreborn", "drawn"), MACHINE_ART
+
 CREDITS = (
     "Machine textures from Tech Reborn (https://github.com/TechReborn/TechReborn), MIT License,\n"
     "Copyright (c) 2020 TechReborn. Texture artists credited by Tech Reborn: Prospector, Yulife.\n"
+    "Item textures drawn by SfBlocks (art.py).\n"
+    if MACHINE_ART == "techreborn" else "Machine and item textures drawn by SfBlocks (art.py).\n"
 )
 
 # model id -> (front, top, side, hue shift in degrees for a recoloured front, Portuguese name)
@@ -59,6 +72,62 @@ def png(name, hue=0):
     buf = io.BytesIO()
     img.save(buf, "PNG")
     return buf.getvalue()
+
+
+def face_png(model, face):
+    """The machine's front, top or side texture."""
+    if MACHINE_ART == "drawn":
+        return img_bytes(art.machine_face(model, face))
+    front, top, side, hue, _ = MACHINES[model]
+    return png({"front": front, "top": top, "side": side}[face], hue if face == "front" else 0)
+
+
+def img_bytes(img):
+    buf = io.BytesIO()
+    img.save(buf, "PNG")
+    return buf.getvalue()
+
+
+def read_items():
+    """Slimefun items the pack draws: id -> (vanilla material, custom_model_data number)."""
+    found = {}
+    for line in (HERE / "items.txt").read_text(encoding="utf-8").splitlines():
+        item_id, material, cmd = line.split(" ")
+        if item_id in art.ALL and cmd != "-":
+            found[item_id] = (material.removeprefix("minecraft:"), int(cmd))
+    return found
+
+
+def item_definitions(items):
+    """assets/minecraft/items/<material>.json: Slimefun's numbers pick our sprite, anything else stays vanilla."""
+    vanilla = json.loads((HERE / "vanilla_items.json").read_text(encoding="utf-8"))
+    by_material = {}
+    for item_id, (material, cmd) in items.items():
+        by_material.setdefault(material, []).append((cmd, item_id))
+    files = {}
+    for material, entries in by_material.items():
+        fallback = vanilla[material]["model"]
+        taken = {cmd for cmd, _ in entries}
+        dispatch = []
+        for cmd, item_id in sorted(entries):
+            name = item_id.lower()
+            kind = art.item_kind(item_id)
+            if kind in ("bow", "trident"):
+                # Keep the vanilla behaviour (pulling frames, the 3D trident in hand), with our textures.
+                text = json.dumps(fallback)
+                text = text.replace('"minecraft:item/bow"', f'"sfblocks:item/sf/{name}"')
+                text = text.replace('"minecraft:item/bow_pulling_', f'"sfblocks:item/sf/{name}_pulling_')
+                text = text.replace('"minecraft:item/trident"', f'"sfblocks:item/sf/{name}"')
+                model = json.loads(text)
+            else:
+                model = {"type": "minecraft:model", "model": f"sfblocks:item/sf/{name}"}
+            dispatch.append({"threshold": cmd, "model": model})
+            if cmd + 1 not in taken:  # range_dispatch keeps the last entry up to the next threshold: close it
+                dispatch.append({"threshold": cmd + 1, "model": fallback})
+        files[f"assets/minecraft/items/{material}.json"] = dump({"model": {
+            "type": "minecraft:range_dispatch", "property": "minecraft:custom_model_data", "index": 0,
+            "entries": dispatch, "fallback": fallback}})
+    return files
 
 
 def read_states():
@@ -141,7 +210,7 @@ def gui_font():
     return dump({"providers": providers})
 
 
-def java_pack(instruments, ours):
+def java_pack(instruments, ours, items):
     files = {
         "pack.mcmeta": dump({"pack": {
             "description": "SfBlocks: máquinas compactas do Slimefun. Texturas: Tech Reborn (MIT), Prospector e Yulife",
@@ -170,36 +239,97 @@ def java_pack(instruments, ours):
             "textures": {"front": f"sfblocks:block/{model}_front", "top": f"sfblocks:block/{model}_top",
                          "side": f"sfblocks:block/{model}_side", "particle": f"sfblocks:block/{model}_side"}})
         files[f"assets/sfblocks/items/{model}.json"] = dump({"model": {"type": "minecraft:model", "model": f"sfblocks:block/{model}"}})
-        files[f"assets/sfblocks/textures/block/{model}_front.png"] = png(front, hue)
-        files[f"assets/sfblocks/textures/block/{model}_top.png"] = png(top)
-        files[f"assets/sfblocks/textures/block/{model}_side.png"] = png(side)
+        for face in ("front", "top", "side"):
+            files[f"assets/sfblocks/textures/block/{model}_{face}.png"] = face_png(model, face)
+    for item_id in items:
+        name = item_id.lower()
+        kind = art.item_kind(item_id)
+        parent = {"bow": "minecraft:item/bow", "handheld": "minecraft:item/handheld"}.get(kind, "minecraft:item/generated")
+        frames = {"": 0} if kind != "bow" else {"": 0, "_pulling_0": 1, "_pulling_1": 2, "_pulling_2": 3}
+        for suffix, frame in frames.items():
+            files[f"assets/sfblocks/textures/item/sf/{name}{suffix}.png"] = img_bytes(art.sprite_for(item_id, frame))
+            files[f"assets/sfblocks/models/item/sf/{name}{suffix}.json"] = dump({
+                "parent": parent, "textures": {"layer0": f"sfblocks:item/sf/{name}{suffix}"}})
+    files.update(item_definitions(items))
     for name, slots, big, arrows in GUIS.values():
         files[f"assets/sfblocks/textures/gui/{name}.png"] = gui_png(slots, big, arrows)
     files["assets/sfblocks/font/gui.json"] = gui_font()
     return zip_bytes(files)
 
 
-def bedrock_pack(ours):
-    ns = uuid.UUID("5f0b1ac0-0000-4000-8000-000000000001")
-    files = {
-        "manifest.json": dump({
-            "format_version": 2,
-            "header": {"name": "SfBlocks", "description": "Máquinas compactas do Slimefun. Texturas: Tech Reborn (MIT)",
-                       "uuid": str(uuid.uuid5(ns, "header")), "version": [1, 0, 0], "min_engine_version": [1, 21, 0]},
-            "modules": [{"type": "resources", "uuid": str(uuid.uuid5(ns, "resources")), "version": [1, 0, 0]}]}),
-        "credits.txt": CREDITS.encode(),
-    }
-    terrain, items = {}, {}
-    for model, (front, top, side, hue, _) in MACHINES.items():
-        for face, name, h in (("front", front, hue), ("top", top, 0), ("side", side, 0)):
-            files[f"textures/blocks/sfblocks/{model}_{face}.png"] = png(name, h)
+BEDROCK_GUI_H = 202  # the 5-row chest panel once Geyser's integrated pack trims the 6th row
+
+
+def bedrock_gui_png(slots, big, arrows):
+    """The Java background moved to the Bedrock panel: slot rows start 4 px lower there (21 instead of 17)."""
+    img = Image.new("RGBA", (GUI_W, BEDROCK_GUI_H), (0, 0, 0, 0))
+    img.alpha_composite(Image.open(io.BytesIO(gui_png(slots, big, arrows))), (0, 4))
+    return img_bytes(img)
+
+
+def bedrock_chest_screen():
+    """ui/chest_screen.json: draws a machine's background over the chest when the title carries its marker
+    (sfb_table, sfb_machine, sfb_smeltery: the plugin puts it there for Bedrock players) and hides the marker.
+    Touch screens get the classic chest for these menus, since the background fits only that one."""
+    markers = {"sfb_" + name: name for name, _, _, _ in GUIS.values()}
+    screen = {"namespace": "chest"}
+    overlays = []
+    for marker, name in markers.items():
+        screen[f"sfblocks_{name}"] = {
+            "type": "image", "texture": f"textures/ui/sfblocks/{name}", "size": [GUI_W, BEDROCK_GUI_H], "layer": 10,
+            "$sfb_t": "$container_title", "visible": f"(not (($sfb_t - '{marker}') = $sfb_t))"}
+        overlays.append({f"sfblocks_{name}@chest.sfblocks_{name}": {}})
+    screen["sfblocks_backgrounds"] = {"type": "panel", "controls": overlays}
+    screen["large_chest_panel"] = {"modifications": [{
+        "array_name": "controls", "operation": "insert_back",
+        "value": {"sfblocks_backgrounds@chest.sfblocks_backgrounds": {}}}]}
+    stripped = "$sfb_t"
+    for marker in markers:
+        stripped = f"({stripped} - '{marker}')"
+    screen["chest_label"] = {"$sfb_t": "$container_title", "text": stripped}
+    screen["large_chest_screen"] = {
+        "$sfb_t": "$container_title",
+        "$sfb_menu": "(not (($sfb_t - 'sfb_') = $sfb_t))",
+        "variables": [
+            {"requires": "($desktop_screen or $sfb_menu)", "$screen_content": "chest.large_chest_panel",
+             "$screen_bg_content": "common.screen_background", "$screen_background_alpha": 0.4},
+            {"requires": "($pocket_screen and (not $sfb_menu))", "$use_custom_pocket_toast": True,
+             "$screen_content": "pocket_containers.large_chest_panel"}]}
+    return dump(screen)
+
+
+def bedrock_pack(ours, items):
+    files = {"credits.txt": CREDITS.encode()}
+    terrain, icons = {}, {}
+    for model in MACHINES:
+        for face in ("front", "top", "side"):
+            files[f"textures/blocks/sfblocks/{model}_{face}.png"] = face_png(model, face)
             terrain[f"sfblocks_{model}_{face}"] = {"textures": f"textures/blocks/sfblocks/{model}_{face}"}
-        files[f"textures/items/sfblocks/{model}.png"] = png(front, hue)
-        items[f"sfblocks_{model}"] = {"textures": f"textures/items/sfblocks/{model}"}
+        files[f"textures/items/sfblocks/{model}.png"] = face_png(model, "front")
+        icons[f"sfblocks_{model}"] = {"textures": f"textures/items/sfblocks/{model}"}
+    # Menu fillers and the craft button are drawn by the background, so their items show nothing.
+    files["textures/items/sfblocks/blank.png"] = img_bytes(Image.new("RGBA", (16, 16), (0, 0, 0, 0)))
+    icons["sfblocks_blank"] = {"textures": "textures/items/sfblocks/blank"}
+    for item_id in items:
+        name = item_id.lower()
+        files[f"textures/items/sfblocks/sf/{name}.png"] = img_bytes(art.sprite_for(item_id))
+        icons[f"sfblocks_sf_{name}"] = {"textures": f"textures/items/sfblocks/sf/{name}"}
+    for name, slots, big, arrows in GUIS.values():
+        files[f"textures/ui/sfblocks/{name}.png"] = bedrock_gui_png(slots, big, arrows)
+    files["ui/chest_screen.json"] = bedrock_chest_screen()
     files["textures/terrain_texture.json"] = dump({"resource_pack_name": "sfblocks", "texture_name": "atlas.terrain",
                                                    "padding": 8, "num_mip_levels": 4, "texture_data": terrain})
     files["textures/item_texture.json"] = dump({"resource_pack_name": "sfblocks", "texture_name": "atlas.items",
-                                                "texture_data": items})
+                                                "texture_data": icons})
+    # Bedrock keeps a pack it already has for the same uuid and version, so the version follows the content.
+    digest = hashlib.sha1(zip_bytes(files)).hexdigest()
+    version = [1, 1, int(digest[:5], 16)]
+    ns = uuid.UUID("5f0b1ac0-0000-4000-8000-000000000001")
+    files["manifest.json"] = dump({
+        "format_version": 2,
+        "header": {"name": "SfBlocks", "description": "Máquinas compactas e itens do Slimefun",
+                   "uuid": str(uuid.uuid5(ns, "header")), "version": version, "min_engine_version": [1, 21, 0]},
+        "modules": [{"type": "resources", "uuid": str(uuid.uuid5(ns, "resources")), "version": version}]})
     return zip_bytes(files)
 
 
@@ -224,11 +354,32 @@ def geyser_blocks(ours):
         "state_overrides": overrides}}})
 
 
-def geyser_items():
-    defs = [{"type": "definition", "model": f"sfblocks:{model}", "bedrock_identifier": f"sfblocks:{model}",
-             "display_name": MACHINES[model][4], "bedrock_options": {"icon": f"sfblocks_{model}"}}
-            for model in MACHINES]
-    return dump({"format_version": 2, "items": {"minecraft:note_block": defs}})
+def geyser_items(items):
+    defs = {"minecraft:note_block": [
+        {"type": "definition", "model": f"sfblocks:{model}", "bedrock_identifier": f"sfblocks:{model}",
+         "display_name": MACHINES[model][4], "bedrock_options": {"icon": f"sfblocks_{model}"}}
+        for model in MACHINES]}
+    # The menu's filler panes and craft button carry item_model minecraft:air (invisible on Java).
+    has_model = {"type": "condition", "property": "has_component", "component": "minecraft:item_model"}
+    for java, name in (("minecraft:gray_stained_glass_pane", "gui_filler"), ("minecraft:crafting_table", "gui_button")):
+        defs[java] = [{"type": "definition", "model": "minecraft:air", "bedrock_identifier": f"sfblocks:{name}",
+                       "bedrock_options": {"icon": "sfblocks_blank"}, "predicate": has_model}]
+    # Slimefun items: exactly their custom_model_data number (at least it, and not at least the next one).
+    # Bows and the trident stay vanilla on Bedrock: a custom item there loses the charge and throw.
+    for item_id, (material, cmd) in sorted(items.items()):
+        kind = art.item_kind(item_id)
+        if kind in ("bow", "trident"):
+            continue
+        options = {"icon": f"sfblocks_sf_{item_id.lower()}"}
+        if kind == "handheld":
+            options["display_handheld"] = True
+        defs.setdefault(f"minecraft:{material}", []).append({
+            "type": "definition", "model": f"minecraft:{material}", "bedrock_identifier": f"sfblocks:sf_{item_id.lower()}",
+            "bedrock_options": options,
+            "predicate": [
+                {"type": "range_dispatch", "property": "custom_model_data", "threshold": cmd, "index": 0},
+                {"type": "range_dispatch", "property": "custom_model_data", "threshold": cmd + 1, "index": 0, "expected": False}]})
+    return dump({"format_version": 2, "items": defs})
 
 
 def main():
@@ -236,13 +387,15 @@ def main():
     assert len(ours) == 4 * len(MACHINES), len(ours)
     shutil.rmtree(DIST, ignore_errors=True)
     DIST.mkdir()
-    java = java_pack(instruments, ours)
+    items = read_items()
+    java = java_pack(instruments, ours, items)
     (DIST / "sfblocks-java.zip").write_bytes(java)
     (DIST / "java.sha1").write_text(hashlib.sha1(java).hexdigest() + "\n", newline="\n")
-    (DIST / "sfblocks-bedrock.mcpack").write_bytes(bedrock_pack(ours))
+    (DIST / "sfblocks-bedrock.mcpack").write_bytes(bedrock_pack(ours, items))
     (DIST / "sfblocks_blocks.json").write_bytes(geyser_blocks(ours))
-    (DIST / "sfblocks_items.json").write_bytes(geyser_items())
-    print("instruments", len(instruments), "our states", len(ours), "java sha1", hashlib.sha1(java).hexdigest())
+    (DIST / "sfblocks_items.json").write_bytes(geyser_items(items))
+    print("machines", MACHINE_ART, "instruments", len(instruments), "our states", len(ours), "items", len(items),
+          "java sha1", hashlib.sha1(java).hexdigest())
 
 
 if __name__ == "__main__":

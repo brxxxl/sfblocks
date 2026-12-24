@@ -1,0 +1,298 @@
+{
+ "iron_ingot": {
+  "model": {
+   "type": "minecraft:model",
+   "model": "minecraft:item/iron_ingot"
+  }
+ },
+ "gold_ingot": {
+  "model": {
+   "type": "minecraft:model",
+   "model": "minecraft:item/gold_ingot"
+  }
+ },
+ "brick": {
+  "model": {
+   "type": "minecraft:model",
+   "model": "minecraft:item/brick"
+  }
+ },
+ "gunpowder": {
+  "model": {
+   "type": "minecraft:model",
+   "model": "minecraft:item/gunpowder"
+  }
+ },
+ "sugar": {
+  "model": {
+   "type": "minecraft:model",
+   "model": "minecraft:item/sugar"
+  }
+ },
+ "glowstone_dust": {
+  "model": {
+   "type": "minecraft:model",
+   "model": "minecraft:item/glowstone_dust"
+  }
+ },
+ "firework_star": {
+  "model": {
+   "type": "minecraft:model",
+   "model": "minecraft:item/firework_star",
+   "tints": [
+    {
+     "type": "minecraft:constant",
+     "value": -1
+    },
+    {
+     "type": "minecraft:firework",
+     "default": -7697782
+    }
+   ]
+  }
+ },
+ "diamond": {
+  "model": {
+   "type": "minecraft:model",
+   "model": "minecraft:item/diamond"
+  }
+ },
+ "emerald": {
+  "model": {
+   "type": "minecraft:model",
+   "model": "minecraft:item/emerald"
+  }
+ },
+ "player_head": {
+  "model": {
+   "type": "minecraft:special",
+   "base": "minecraft:item/template_skull",
+   "model": {
+    "type": "minecraft:player_head"
+   },
+   "transformation": {
+    "left_rotation": [
+     1.0,
+     0.0,
+     0.0,
+     -0.0
+    ],
+    "right_rotation": [
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "translation": [
+     0.5,
+     0.0,
+     0.5
+    ]
+   }
+  }
+ },
+ "paper": {
+  "model": {
+   "type": "minecraft:model",
+   "model": "minecraft:item/paper"
+  }
+ },
+ "string": {
+  "model": {
+   "type": "minecraft:model",
+   "model": "minecraft:item/string"
+  }
+ },
+ "flint": {
+  "model": {
+   "type": "minecraft:model",
+   "model": "minecraft:item/flint"
+  }
+ },
+ "snowball": {
+  "model": {
+   "type": "minecraft:model",
+   "model": "minecraft:item/snowball"
+  }
+ },
+ "bucket": {
+  "model": {
+   "type": "minecraft:model",
+   "model": "minecraft:item/bucket"
+  }
+ },
+ "diamond_pickaxe": {
+  "model": {
+   "type": "minecraft:model",
+   "model": "minecraft:item/diamond_pickaxe"
+  }
+ },
+ "iron_pickaxe": {
+  "model": {
+   "type": "minecraft:model",
+   "model": "minecraft:item/iron_pickaxe"
+  }
+ },
+ "diamond_axe": {
+  "model": {
+   "type": "minecraft:model",
+   "model": "minecraft:item/diamond_axe"
+  }
+ },
+ "iron_axe": {
+  "model": {
+   "type": "minecraft:model",
+   "model": "minecraft:item/iron_axe"
+  }
+ },
+ "diamond_shovel": {
+  "model": {
+   "type": "minecraft:model",
+   "model": "minecraft:item/diamond_shovel"
+  }
+ },
+ "diamond_hoe": {
+  "model": {
+   "type": "minecraft:model",
+   "model": "minecraft:item/diamond_hoe"
+  }
+ },
+ "diamond_sword": {
+  "model": {
+   "type": "minecraft:model",
+   "model": "minecraft:item/diamond_sword"
+  }
+ },
+ "iron_sword": {
+  "model": {
+   "type": "minecraft:model",
+   "model": "minecraft:item/iron_sword"
+  }
+ },
+ "golden_sword": {
+  "model": {
+   "type": "minecraft:model",
+   "model": "minecraft:item/golden_sword"
+  }
+ },
+ "stick": {
+  "model": {
+   "type": "minecraft:model",
+   "model": "minecraft:item/stick"
+  }
+ },
+ "bowl": {
+  "model": {
+   "type": "minecraft:model",
+   "model": "minecraft:item/bowl"
+  }
+ },
+ "lead": {
+  "model": {
+   "type": "minecraft:model",
+   "model": "minecraft:item/lead"
+  }
+ },
+ "bow": {
+  "model": {
+   "type": "minecraft:condition",
+   "on_false": {
+    "type": "minecraft:model",
+    "model": "minecraft:item/bow"
+   },
+   "on_true": {
+    "type": "minecraft:range_dispatch",
+    "entries": [
+     {
+      "model": {
+       "type": "minecraft:model",
+       "model": "minecraft:item/bow_pulling_1"
+      },
+      "threshold": 0.65
+     },
+     {
+      "model": {
+       "type": "minecraft:model",
+       "model": "minecraft:item/bow_pulling_2"
+      },
+      "threshold": 0.9
+     }
+    ],
+    "fallback": {
+     "type": "minecraft:model",
+     "model": "minecraft:item/bow_pulling_0"
+    },
+    "property": "minecraft:use_duration",
+    "scale": 0.05
+   },
+   "property": "minecraft:using_item"
+  }
+ },
+ "trident": {
+  "model": {
+   "type": "minecraft:select",
+   "cases": [
+    {
+     "model": {
+      "type": "minecraft:model",
+      "model": "minecraft:item/trident"
+     },
+     "when": [
+      "gui",
+      "ground",
+      "fixed",
+      "on_shelf"
+     ]
+    }
+   ],
+   "fallback": {
+    "type": "minecraft:condition",
+    "on_false": {
+     "type": "minecraft:special",
+     "base": "minecraft:item/trident_in_hand",
+     "model": {
+      "type": "minecraft:trident"
+     }
+    },
+    "on_true": {
+     "type": "minecraft:special",
+     "base": "minecraft:item/trident_throwing",
+     "model": {
+      "type": "minecraft:trident"
+     }
+    },
+    "property": "minecraft:using_item",
+    "transformation": {
+     "left_rotation": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ],
+     "right_rotation": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ],
+     "scale": [
+      1.0,
+      -1.0,
+      -1.0
+     ],
+     "translation": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    }
+   },
+   "property": "minecraft:display_context"
+  }
+ }
+}

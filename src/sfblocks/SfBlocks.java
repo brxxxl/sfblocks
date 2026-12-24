@@ -145,6 +145,7 @@ public final class SfBlocks extends JavaPlugin implements SlimefunAddon, Listene
         Bukkit.addRecipe(table);
 
         getServer().getPluginManager().registerEvents(this, this);
+        getServer().getPluginManager().registerEvents(new Tweaks(this), this);
         writeInstruments();
     }
 
@@ -312,13 +313,27 @@ public final class SfBlocks extends JavaPlugin implements SlimefunAddon, Listene
     }
 
     // A Java player with the pack sees the drawn menu: the title starts with the background, a glyph of the pack's font.
+    // A Bedrock player gets a marker at the start of the title instead: the Bedrock pack's chest screen draws the
+    // background when it sees one and hides it from the title.
     @EventHandler(ignoreCancelled = true)
     public void onOpen(InventoryOpenEvent e) {
         if (!(e.getInventory().getHolder() instanceof BlockMenu menu) || !(e.getPlayer() instanceof Player p)) {
             return;
         }
         Machine m = byId.get(menu.getPreset().getID());
-        if (m == null || !packLoaded.contains(p.getUniqueId()) || isBedrock(p)) {
+        if (m == null) {
+            return;
+        }
+        if (isBedrock(p)) {
+            String marker = switch (m.kind()) {
+                case TABLE -> "sfb_table";
+                case SMELTERY -> "sfb_smeltery";
+                default -> "sfb_machine";
+            };
+            e.titleOverride(Component.text(marker + m.name()));
+            return;
+        }
+        if (!packLoaded.contains(p.getUniqueId())) {
             return;
         }
         char background = switch (m.kind()) {
@@ -378,6 +393,37 @@ public final class SfBlocks extends JavaPlugin implements SlimefunAddon, Listene
         if (args.length == 4 && args[0].equals("selftest")) {
             SelfTest.run(this, sender, Bukkit.getWorlds().get(0), Integer.parseInt(args[1]), Integer.parseInt(args[2]), Integer.parseInt(args[3]));
             sender.sendMessage("SfBlocks selftest started");
+            return true;
+        }
+        // /sfblocks items: every Slimefun item with its material and the custom_model_data number Slimefun gave it,
+        // which the resource pack matches to draw the item (items.txt, read by make_packs.py).
+        if (args.length == 1 && args[0].equals("items")) {
+            List<String> lines = new ArrayList<>();
+            for (SlimefunItem item : io.github.thebusybiscuit.slimefun4.implementation.Slimefun.getRegistry().getAllSlimefunItems()) {
+                ItemStack stack = item.getItem();
+                List<Float> floats = stack.hasItemMeta() ? stack.getItemMeta().getCustomModelDataComponent().getFloats() : List.of();
+                lines.add(item.getId() + " " + stack.getType().getKey() + " " + (floats.isEmpty() ? "-" : String.valueOf(floats.get(0).intValue())));
+            }
+            try {
+                Files.write(new File(getDataFolder(), "items.txt").toPath(), lines, StandardCharsets.UTF_8);
+            } catch (IOException ex) {
+                sender.sendMessage("items.txt: " + ex);
+                return true;
+            }
+            sender.sendMessage("SfBlocks items: " + lines.size());
+            return true;
+        }
+        // /sfblocks open <player> <x> <y> <z>: opens the machine menu there for a player (Bedrock tests).
+        if (args.length == 5 && args[0].equals("open")) {
+            Player p = Bukkit.getPlayerExact(args[1]);
+            BlockMenu menu = p == null ? null : StorageCacheUtils.getMenu(p.getWorld().getBlockAt(
+                Integer.parseInt(args[2]), Integer.parseInt(args[3]), Integer.parseInt(args[4])).getLocation());
+            if (menu == null) {
+                sender.sendMessage("SfBlocks open: no player or no menu there");
+                return true;
+            }
+            menu.open(p);
+            sender.sendMessage("SfBlocks open: ok");
             return true;
         }
         if (args.length == 1 && args[0].equals("recipes")) {
