@@ -94,6 +94,7 @@ public final class SfBlocks extends JavaPlugin implements SlimefunAddon, Listene
     private final List<Compact.Processor> processors = new ArrayList<>();
     private final Set<UUID> packLoaded = ConcurrentHashMap.newKeySet();
     private Lang lang;
+    private Guide guide;
 
     @Override
     public void onEnable() {
@@ -137,6 +138,9 @@ public final class SfBlocks extends JavaPlugin implements SlimefunAddon, Listene
 
         getServer().getPluginManager().registerEvents(this, this);
         getServer().getPluginManager().registerEvents(new Tweaks(this), this);
+        guide = new Guide(this, lang, p -> !isBedrock(p) && packLoaded.contains(p.getUniqueId()));
+        getServer().getPluginManager().registerEvents(guide, this);
+        guide.takeOverGuideItem();
         writeInstruments();
     }
 
@@ -277,12 +281,16 @@ public final class SfBlocks extends JavaPlugin implements SlimefunAddon, Listene
 
     @EventHandler
     public void onJoin(PlayerJoinEvent e) {
+        sendPack(e.getPlayer());
+    }
+
+    private void sendPack(Player p) {
         String url = getConfig().getString("pack-url", "").strip();
         String sha1 = getConfig().getString("pack-sha1", "").strip();
         if (url.isEmpty() || sha1.length() != 40) {
             return;
         }
-        e.getPlayer().addResourcePack(UUID.nameUUIDFromBytes((NS + sha1).getBytes(StandardCharsets.UTF_8)), url,
+        p.addResourcePack(UUID.nameUUIDFromBytes((NS + sha1).getBytes(StandardCharsets.UTF_8)), url,
             HexFormat.of().parseHex(sha1), lang.get("pack_prompt"), false);
     }
 
@@ -373,6 +381,34 @@ public final class SfBlocks extends JavaPlugin implements SlimefunAddon, Listene
 
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
+        if (command.getName().equals("sfguide")) {
+            if (sender instanceof Player p) {
+                guide.command(p, args);
+            }
+            return true;
+        }
+        // /sfblocks guidetest <player>: builds every guide screen for that player and reports the ones that throw.
+        if (args.length == 2 && args[0].equals("guidetest")) {
+            Player p = Bukkit.getPlayerExact(args[1]);
+            sender.sendMessage(p == null ? "SfBlocks guidetest: no such player online" : guide.selfTest(p));
+            return true;
+        }
+        // /sfblocks reload: config.yml again (a new pack-url / pack-sha1 goes to everyone online) and guide.txt.
+        if (args.length == 1 && args[0].equals("reload")) {
+            String before = getConfig().getString("pack-sha1", "");
+            reloadConfig();
+            guide.loadIcons();
+            if (!before.equals(getConfig().getString("pack-sha1", ""))) {
+                for (Player p : Bukkit.getOnlinePlayers()) {
+                    if (!isBedrock(p)) {
+                        p.removeResourcePacks();
+                        sendPack(p);
+                    }
+                }
+            }
+            sender.sendMessage("SfBlocks reloaded");
+            return true;
+        }
         // /sfblocks state <x> <y> <z>: the block data there and whether it is one of ours (for tests).
         if (args.length == 4 && args[0].equals("state")) {
             Block b = Bukkit.getWorlds().get(0).getBlockAt(Integer.parseInt(args[1]), Integer.parseInt(args[2]), Integer.parseInt(args[3]));
@@ -387,7 +423,8 @@ public final class SfBlocks extends JavaPlugin implements SlimefunAddon, Listene
             return true;
         }
         // /sfblocks items: every Slimefun item with its material and the custom_model_data number Slimefun gave it,
-        // which the resource pack matches to draw the item (items.txt, read by make_packs.py).
+        // which the resource pack matches to draw the item (items.txt), and the guide's icons (guide.txt); both are
+        // read by make_packs.py.
         if (args.length == 1 && args[0].equals("items")) {
             List<String> lines = new ArrayList<>();
             for (SlimefunItem item : io.github.thebusybiscuit.slimefun4.implementation.Slimefun.getRegistry().getAllSlimefunItems()) {
@@ -395,13 +432,15 @@ public final class SfBlocks extends JavaPlugin implements SlimefunAddon, Listene
                 List<Float> floats = stack.hasItemMeta() ? stack.getItemMeta().getCustomModelDataComponent().getFloats() : List.of();
                 lines.add(item.getId() + " " + stack.getType().getKey() + " " + (floats.isEmpty() ? "-" : String.valueOf(floats.get(0).intValue())));
             }
+            int icons;
             try {
                 Files.write(new File(getDataFolder(), "items.txt").toPath(), lines, StandardCharsets.UTF_8);
+                icons = guide.writeIcons();
             } catch (IOException ex) {
-                sender.sendMessage("items.txt: " + ex);
+                sender.sendMessage("items.txt / guide.txt: " + ex);
                 return true;
             }
-            sender.sendMessage("SfBlocks items: " + lines.size());
+            sender.sendMessage("SfBlocks items: " + lines.size() + ", guide icons: " + icons);
             return true;
         }
         // /sfblocks open <player> <x> <y> <z>: opens the machine menu there for a player (Bedrock tests).

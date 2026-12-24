@@ -4,11 +4,14 @@ main: sfblocks.SfBlocks
 api-version: '1.21'
 depend: [Slimefun]
 softdepend: [Geyser-Spigot]
-description: Single-block, power-free versions of the Slimefun multiblocks.
+description: Single-block, power-free versions of the Slimefun multiblocks, and a guide book.
 commands:
   sfblocks:
     description: Compact machines info and a block state check for tests.
     permission: sfblocks.admin
+  sfguide:
+    description: Opens the Slimefun guide book.
+    aliases: [guia]
 permissions:
   sfblocks.admin:
     default: op

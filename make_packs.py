@@ -1,15 +1,19 @@
 """Builds the SfBlocks resource packs and Geyser mappings.
 
-Inputs (next to this script): states.txt and items.txt (written by the plugin: the note block states it uses, and
-`/sfblocks items`, every Slimefun item with its custom_model_data number), textures/ (Tech Reborn PNGs, MIT),
+Inputs (next to this script): states.txt, items.txt and guide.txt (written by the plugin: the note block states it
+uses, and `/sfblocks items`, every Slimefun item with its custom_model_data number and the guide book's icons),
+textures/ (Tech Reborn PNGs, MIT),
 art.py (the drawn item sprites and machine faces), vanilla_items.json (the vanilla definitions of the items the
 pack extends, so items without a Slimefun number keep their look).
 Outputs in dist/: sfblocks-java.zip (server resource pack), sfblocks-bedrock.mcpack (Geyser packs/),
 sfblocks_blocks.json and sfblocks_items.json (Geyser custom_mappings/), java.sha1.
 
-Usage: python make_packs.py [--machines techreborn|drawn] [--language en|pt_BR]
-  --machines  machine textures: Tech Reborn's (the default) or art.py's
-  --language  the machine names Bedrock shows, from src/lang/<language>.json (the plugin's language)
+Usage: python make_packs.py [--machines techreborn|drawn] [--language en|pt_BR] [--client-jar PATH]
+  --machines    machine textures: Tech Reborn's (the default) or art.py's
+  --language    the machine names Bedrock shows, from src/lang/<language>.json (the plugin's language)
+  --client-jar  the Minecraft client jar of the server's version: the guide book draws vanilla items with the
+                player's own textures, and the jar tells where they are and how wide (nothing is copied from it).
+                Without it, vanilla items get a question mark in the guide.
 """
 
 import argparse
@@ -33,6 +37,7 @@ DIST = HERE / "dist"
 ARGS = argparse.ArgumentParser(description="Builds the SfBlocks packs and Geyser mappings into dist/.")
 ARGS.add_argument("--machines", choices=("techreborn", "drawn"), default="techreborn")
 ARGS.add_argument("--language", default="en")
+ARGS.add_argument("--client-jar", type=Path)
 ARGS = ARGS.parse_args()
 MACHINE_ART = ARGS.machines
 LANG = json.loads((HERE / "src" / "lang" / f"{ARGS.language}.json").read_text(encoding="utf-8"))
@@ -264,7 +269,188 @@ def java_pack(instruments, ours, items):
     for name, slots, big, arrows in GUIS.values():
         files[f"assets/sfblocks/textures/gui/{name}.png"] = gui_png(slots, big, arrows)
     files["assets/sfblocks/font/gui.json"] = gui_font()
+    for path, data in guide_files(items).items():
+        files.setdefault(path, data)
     return zip_bytes(files)
+
+
+# ---- the guide book's font (sfblocks:guide); the plugin's Guide.java writes text in it ----
+# Icon k of guide.txt: E000+k drawn 16 px high, E400+k 8 px high; E800+k and EC00+k are spaces that pad them to
+# exactly 18 and 10 px, since a bitmap glyph advances by its texture's visible width. F000 is the recipe grid;
+# F100+i moves the pen 2^i px right, F110+i 2^i px left.
+BOOK_SLOT, GRID_W, GRID_H, OUTPUT_X = 18, 96, 54, 78
+BLOCK_TEXTURE_KEYS = ("layer0", "all", "front", "side", "texture", "end", "top", "cross", "plant", "particle")
+
+
+def guide_grid_png():
+    img = Image.new("RGBA", (GRID_W, GRID_H), (0, 0, 0, 0))
+    px = img.load()
+
+    def rect(x0, y0, x1, y1, c):
+        for y in range(y0, y1 + 1):
+            for x in range(x0, x1 + 1):
+                px[x, y] = c
+
+    def slot(x, y):  # the vanilla slot look: dark top-left, white bottom-right
+        rect(x, y, x + 17, y + 17, SLOT)
+        rect(x, y, x + 16, y, DARK)
+        rect(x, y, x, y + 16, DARK)
+        rect(x + 1, y + 17, x + 17, y + 17, LIGHT)
+        rect(x + 17, y + 1, x + 17, y + 17, LIGHT)
+
+    for r in range(3):
+        for c in range(3):
+            slot(c * BOOK_SLOT, r * BOOK_SLOT)
+    slot(OUTPUT_X, BOOK_SLOT)
+    mid = BOOK_SLOT + 9
+    x0, x1, head = 58, 74, 6
+    rect(x0, mid - 2, x1 - head, mid + 1, DARK)
+    for i in range(head + 1):
+        rect(x1 - head + i, mid - 6 + i, x1 - head + i, mid + 5 - i, DARK)
+    return img_bytes(img)
+
+
+def guide_fallback_png(kind):
+    """Our own icons for what has no texture to point at: a player head, or anything unknown."""
+    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    px = img.load()
+    if kind == "head":
+        for y in range(2, 14):
+            for x in range(2, 14):
+                px[x, y] = (88, 58, 38, 255) if y < 5 else (196, 150, 112, 255)
+        for x, y in ((5, 8), (10, 8)):
+            px[x, y] = (60, 60, 160, 255)
+            px[x + 1, y] = (255, 255, 255, 255)
+        for x in range(6, 10):
+            px[x, 11] = (120, 70, 50, 255)
+    else:
+        for y in range(1, 15):
+            for x in range(1, 15):
+                edge = x in (1, 14) or y in (1, 14)
+                px[x, y] = (60, 60, 60, 255) if edge else (150, 150, 150, 255)
+        for x, y in ((6, 4), (7, 3), (8, 3), (9, 4), (10, 5), (9, 6), (8, 7), (8, 8), (8, 11)):
+            px[x, y] = (40, 40, 40, 255)
+    return img
+
+
+class ClientJar:
+    """Finds where the client draws a vanilla item from, without copying anything out of the jar."""
+
+    def __init__(self, path):
+        self.zip = zipfile.ZipFile(path) if path else None
+
+    def _json(self, name):
+        try:
+            return json.loads(self.zip.read(name))
+        except KeyError:
+            return None
+
+    def _model_name(self, node):
+        if isinstance(node, dict):
+            for key in ("model", "base", "fallback"):
+                v = node.get(key)
+                if isinstance(v, str):
+                    return v
+            for v in node.values():
+                found = self._model_name(v)
+                if found:
+                    return found
+        elif isinstance(node, list):
+            for v in node:
+                found = self._model_name(v)
+                if found:
+                    return found
+        return None
+
+    def texture(self, material):
+        """(texture path for the font, first frame as an image) or None."""
+        if not self.zip or material.endswith(("_head", "_skull")):
+            return None  # heads come from a skin: the caller draws its own head
+        definition = self._json(f"assets/minecraft/items/{material}.json")
+        model = self._model_name(definition) if definition else None
+        textures = {}
+        while model:
+            model = model.removeprefix("minecraft:")
+            data = self._json(f"assets/minecraft/models/{model}.json")
+            if data is None:
+                break
+            for k, v in data.get("textures", {}).items():
+                textures.setdefault(k, v.get("sprite") if isinstance(v, dict) else v)
+            model = data.get("parent")
+        if str(textures.get("layer0", "")).endswith("_overlay") and "layer1" in textures:
+            textures["layer0"] = textures["layer1"]  # a potion's tinted liquid alone draws grey: take the bottle
+        for key in BLOCK_TEXTURE_KEYS:
+            ref, seen = textures.get(key), set()
+            while isinstance(ref, str) and ref.startswith("#") and ref not in seen:
+                seen.add(ref)
+                ref = textures.get(ref[1:])
+            if not isinstance(ref, str) or ref.startswith("#"):
+                continue
+            path = ref.removeprefix("minecraft:")
+            try:
+                img = Image.open(io.BytesIO(self.zip.read(f"assets/minecraft/textures/{path}.png"))).convert("RGBA")
+            except KeyError:
+                continue
+            return f"minecraft:{path}.png", img
+        return None
+
+
+def read_guide():
+    """guide.txt: k, key (sf:<ID> or mc:<material>), the item's material."""
+    path = HERE / "guide.txt"
+    if not path.exists():
+        return []
+    return [tuple(line.split(" ")) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+
+
+def glyph_advance(img, frames, height):
+    """What the client advances a bitmap glyph by: its visible width, scaled, plus one."""
+    cell_h = img.height // frames
+    alpha = img.crop((0, 0, img.width, cell_h)).getchannel("A")
+    bbox = alpha.getbbox()
+    width = bbox[2] if bbox else 0
+    return int(0.5 + width * height / cell_h) + 1
+
+
+def guide_files(drawn_items):
+    """The guide font, its grid and fallback icons, and the item textures it needs that the pack lacks."""
+    jar = ClientJar(ARGS.client_jar)
+    files = {"assets/sfblocks/textures/guide/grid.png": guide_grid_png()}
+    fallback = {kind: guide_fallback_png(kind) for kind in ("head", "unknown")}
+    for kind, img in fallback.items():
+        files[f"assets/sfblocks/textures/guide/{kind}.png"] = img_bytes(img)
+    providers = [{"type": "bitmap", "file": "sfblocks:guide/grid.png", "height": GRID_H, "ascent": 7, "chars": ["\uf000"]}]
+    spaces = {chr(0xF100 + i): 2 ** i for i in range(8)}
+    spaces.update({chr(0xF110 + i): -(2 ** i) for i in range(8)})
+    missing = 0
+    for k, key, material in read_guide():
+        k = int(k)
+        kind, ident = key.split(":", 1)
+        source = None
+        if kind == "sf" and ident in art.ALL:
+            img = art.sprite_for(ident)
+            name = ident.lower()
+            files.setdefault(f"assets/sfblocks/textures/item/sf/{name}.png", img_bytes(img))
+            source = (f"sfblocks:item/sf/{name}.png", img)
+        elif kind == "sf" and ident.lower() in MACHINES:
+            source = (f"sfblocks:block/{ident.lower()}_front.png", Image.open(io.BytesIO(face_png(ident.lower(), "front"))))
+        elif material.endswith(("_head", "_skull")):
+            source = ("sfblocks:guide/head.png", fallback["head"])
+        else:
+            source = jar.texture(material)
+        if source is None:
+            missing += 1
+            source = ("sfblocks:guide/unknown.png", fallback["unknown"])
+        file, img = source
+        frames = max(1, img.height // img.width)
+        for base, height, ascent, pad_base, target in ((0xE000, 16, 6, 0xE800, BOOK_SLOT), (0xE400, 8, 7, 0xEC00, 10)):
+            providers.append({"type": "bitmap", "file": file, "height": height, "ascent": ascent,
+                              "chars": [chr(base + k)] + ["\u0000"] * (frames - 1)})
+            spaces[chr(pad_base + k)] = target - glyph_advance(img, frames, height)
+    providers.append({"type": "space", "advances": spaces})
+    files["assets/sfblocks/font/guide.json"] = dump({"providers": providers})
+    print("guide icons", len(read_guide()), "without a texture", missing)
+    return files
 
 
 BEDROCK_GUI_H = 202  # the 5-row chest panel once Geyser's integrated pack trims the 6th row

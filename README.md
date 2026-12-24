@@ -2,7 +2,7 @@
 
 Compact machines for Slimefun. Each machine is a single block that needs no power and replaces one of Slimefun's multiblocks, which keep working. The machines have their own textures on Java (resource pack) and on Bedrock (Geyser).
 
-The pack also draws 108 Slimefun items (resources, tools and weapons), and the plugin adjusts two Slimefun tools: the Explosive Pickaxe and the Icy Bow.
+The pack also draws 108 Slimefun items (resources, tools and weapons), the plugin adjusts two Slimefun tools (the Explosive Pickaxe and the Icy Bow), and on Java the Slimefun guide opens as a book with pictures.
 
 ![The 11 machines on Java](docs/machines.png)
 
@@ -41,6 +41,14 @@ Slimefun gives each item its own `custom_model_data` number. The Java pack overr
 - Explosive Pickaxe: Slimefun breaks the 3x3 around the block whatever it is (dirt, sand, wood). With the plugin, it only breaks the surrounding blocks a pickaxe can mine. The Explosive Shovel already keeps to shovel blocks in Slimefun itself.
 - Icy Bow: Slimefun freezes only players; a mob that gets hit just gets two seconds of slowness, which barely shows. With the plugin, a mob that gets hit freezes (it shakes with frost) and stays still for three seconds. Nothing changes for players.
 
+## Guide book
+
+On Java with the pack, right-clicking the Slimefun guide opens a book instead of the chest menu. The first page lists the item groups. An item's page shows its icon, its group, the machine that makes it (and the compact machine that does the same), the recipe in a 3x3 grid with the game's own slot look, its description and what it is used in. Every item, group and machine is a link, and each page ends with "‹ Back" and "Home". The first page also has a search and a link to the classic guide.
+
+Sneaking while right-clicking opens Slimefun's own menu, as does the "Classic guide" link. Bedrock players and players without the pack get Slimefun's menu as before. `/sfguide` (alias `/guia`) opens the book, back on the last page seen.
+
+The pictures are glyphs of the pack's font `sfblocks:guide`, one for each icon listed in `guide.txt`. Vanilla items point at the player's own textures, so nothing is copied from Minecraft. Blocks show one face, not the 3D look of the inventory.
+
 ## Requirements
 
 - Paper 26.3. The resource pack uses format 97.
@@ -58,7 +66,7 @@ Slimefun gives each item its own `custom_model_data` number. The Java pack overr
 
    `PAPER_DIR` is the folder of a Paper server that has run once: the Paper API comes from its `libraries/` folder. Put the resulting `SfBlocks.jar` in `plugins/`.
 2. Start the server once. The plugin writes `plugins/SfBlocks/states.txt`, with the note block states of that game version. The `states.txt` in this repository is Paper 26.3's; for another version, copy yours over it.
-3. Build the packs with `python make_packs.py`. They go to `dist/`. By default the machines use Tech Reborn's textures; with `--machines drawn` they use the ones drawn in `art.py`. `--language pt_BR` gives Bedrock the Portuguese machine names (the default is `en`). Item numbers come from `items.txt`, which is Slimefun-Legacy 4.1.86's; for another Slimefun version, generate yours with `/sfblocks items` and copy it over.
+3. Build the packs with `python make_packs.py`. They go to `dist/`. By default the machines use Tech Reborn's textures; with `--machines drawn` they use the ones drawn in `art.py`. `--language pt_BR` gives Bedrock the Portuguese machine names (the default is `en`). Item numbers come from `items.txt`, which is Slimefun-Legacy 4.1.86's; for another Slimefun version, generate yours with `/sfblocks items` and copy it over. The guide's icons come from `guide.txt`, which `/sfblocks items` writes too; the one here is from a server with Slimefun-Legacy 4.1.86 and a few addons. `--client-jar` takes the Minecraft client jar (`.minecraft/versions/26.3/26.3.jar`), which tells where each vanilla item's texture is; without it, vanilla items get a question mark in the guide.
 4. Java: host `sfblocks-java.zip` at an HTTP address the players can reach. In `plugins/SfBlocks/config.yml`, put that address in `pack-url` and the contents of `dist/java.sha1` in `pack-sha1`. `language` there picks the in-game text: `en` (the default) or `pt_BR`. The pack is offered to players when they join, without being required.
 5. Bedrock: copy `sfblocks-bedrock.mcpack` to `plugins/Geyser-Spigot/packs/` and the two `.json` files to `plugins/Geyser-Spigot/custom_mappings/`. In Geyser's `config.yml`, `enable-custom-content` must be `true`.
 6. Restart the server.
@@ -73,11 +81,17 @@ Slimefun gives each item its own `custom_model_data` number. The Java pack overr
 
 ## Commands
 
+Everyone:
+
+- `/sfguide` (alias `/guia`): opens the guide book. `/sfguide search <text>` (`/sfguide buscar <texto>` in Portuguese) searches it.
+
 Ops only (permission `sfblocks.admin`):
 
 - `/sfblocks recipes`: how many recipes each machine has.
 - `/sfblocks state <x> <y> <z>`: the state of the block at that position and whether it is a compact machine.
-- `/sfblocks items`: writes every Slimefun item to `plugins/SfBlocks/items.txt`, with its material and `custom_model_data` number.
+- `/sfblocks items`: writes every Slimefun item to `plugins/SfBlocks/items.txt`, with its material and `custom_model_data` number, and the guide's icons to `plugins/SfBlocks/guide.txt`.
+- `/sfblocks reload`: reads `config.yml` and `guide.txt` again; when `pack-sha1` changed, sends the new pack to the players online.
+- `/sfblocks guidetest <player>`: builds every page of the guide for that player, without opening any, and reports the ones that fail.
 - `/sfblocks open <player> <x> <y> <z>`: opens the menu of the machine at that position for the player.
 - `/sfblocks selftest <x> <y> <z>`: places every machine starting at that position, in the main world, tests state, crafting and processing, and writes the result to `plugins/SfBlocks/selftest.txt`. Only use it on a test server.
 
@@ -85,7 +99,8 @@ Ops only (permission `sfblocks.admin`):
 
 - A regular note block, powered and with a zombie, skeleton or creeper head on top, shows a machine's texture. It is still a regular note block.
 - In the compact tables, the backpack upgrade does not keep the backpack's contents, and Slimefun's crafting restrictions do not apply.
-- On Java without the pack, the machines show as note blocks, the menu has no drawn background, and the craft button is invisible: it is still under where the arrow would be.
+- On Java without the pack, the machines show as note blocks, the menu has no drawn background, and the craft button is invisible: it is still under where the arrow would be. The guide stays Slimefun's menu.
+- The guide's icons are fixed when the pack is built: an item added to Slimefun later shows as a question mark until `/sfblocks items` runs and the pack is rebuilt.
 - The Cow Hearder and ExtraTools' Hammer have no `custom_model_data` number, so they have no drawing of their own.
 - The in-game text comes in English and Brazilian Portuguese (`src/lang/`); another language is one more file there.
 
