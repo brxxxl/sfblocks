@@ -1,94 +1,94 @@
 # SfBlocks
 
-Máquinas compactas para o Slimefun. Cada máquina é um bloco só e funciona sem energia, no lugar das multiblocos do Slimefun, que continuam funcionando. As máquinas têm textura própria no Java (resource pack) e no Bedrock (Geyser).
+Compact machines for Slimefun. Each machine is a single block that needs no power and replaces one of Slimefun's multiblocks, which keep working. The machines have their own textures on Java (resource pack) and on Bedrock (Geyser).
 
-O pack também desenha 108 itens do Slimefun (recursos, ferramentas e armas), e o plugin ajusta duas ferramentas do Slimefun: a Picareta Explosiva e o Arco de Gelo.
+The pack also draws 108 Slimefun items (resources, tools and weapons), and the plugin adjusts two Slimefun tools: the Explosive Pickaxe and the Icy Bow.
 
-![As 11 máquinas no Java](docs/blocos.png)
+![The 11 machines on Java](docs/blocos.png)
 
-## Máquinas
+## Machines
 
-| Máquina | ID | O que faz |
+| In-game name | ID | What it does |
 | --- | --- | --- |
-| Bancada Avançada Compacta | `COMPACT_ENHANCED_CRAFTING_TABLE` | Receitas da Bancada Avançada |
-| Bancada Mágica Compacta | `COMPACT_MAGIC_WORKBENCH` | Receitas da Bancada Mágica |
-| Forja de Armaduras Compacta | `COMPACT_ARMOR_FORGE` | Receitas da Forja de Armaduras |
-| Fundição Compacta | `COMPACT_SMELTERY` | Receitas da Fundição |
-| Triturador Compacto | `COMPACT_ORE_GRINDER` | Receitas do Triturador de Minério e do Moedor |
-| Lavador de Minério Compacto | `COMPACT_ORE_WASHER` | Lava minério peneirado em pós |
-| Peneira Automática Compacta | `COMPACT_PANNING_MACHINE` | Peneira cascalho e areia de almas |
-| Compressor Compacto | `COMPACT_COMPRESSOR` | Receitas do Compressor |
-| Câmara de Pressão Compacta | `COMPACT_PRESSURE_CHAMBER` | Receitas da Câmara de Pressão |
-| Espremedor Compacto | `COMPACT_JUICER` | Receitas do Espremedor |
-| Serra Compacta | `COMPACT_TABLE_SAW` | Receitas da Serra de Mesa |
+| Bancada Avançada Compacta | `COMPACT_ENHANCED_CRAFTING_TABLE` | Enhanced Crafting Table recipes |
+| Bancada Mágica Compacta | `COMPACT_MAGIC_WORKBENCH` | Magic Workbench recipes |
+| Forja de Armaduras Compacta | `COMPACT_ARMOR_FORGE` | Armor Forge recipes |
+| Fundição Compacta | `COMPACT_SMELTERY` | Smeltery recipes |
+| Triturador Compacto | `COMPACT_ORE_GRINDER` | Ore Crusher and Grind Stone recipes |
+| Lavador de Minério Compacto | `COMPACT_ORE_WASHER` | Washes sifted ore into dusts |
+| Peneira Automática Compacta | `COMPACT_PANNING_MACHINE` | Pans gravel and soul sand |
+| Compressor Compacto | `COMPACT_COMPRESSOR` | Compressor recipes |
+| Câmara de Pressão Compacta | `COMPACT_PRESSURE_CHAMBER` | Pressure Chamber recipes |
+| Espremedor Compacto | `COMPACT_JUICER` | Juicer recipes |
+| Serra Compacta | `COMPACT_TABLE_SAW` | Table Saw recipes |
 
-Elas ficam no guia do Slimefun, no grupo "Máquinas Compactas". Cada uma é feita na Bancada Avançada, com os blocos da multibloco correspondente como receita. A Bancada Avançada Compacta também sai de uma bancada comum: bancada de trabalho em cima de um ejetor.
+They are in the Slimefun guide, in the "Máquinas Compactas" group. Each one is crafted in the Enhanced Crafting Table, with the blocks of the matching multiblock as its recipe. The Compact Enhanced Crafting Table can also be made in a regular crafting table: a crafting table on top of a dispenser.
 
-As bancadas compactas têm uma grade 3x3: monte a receita e clique na seta. As outras máquinas processam sozinhas o que entra nos slots da esquerda e põem o resultado nos da direita. Quebrar uma máquina devolve o bloco e o que estava dentro.
+The compact tables have a 3x3 grid: lay out the recipe and click the arrow. The other machines process whatever goes into the left slots on their own and put the result in the right slots. Breaking a machine gives back the block and whatever was inside.
 
-![Bancada Avançada Compacta no Java](docs/bancada.png)
+![Compact Enhanced Crafting Table on Java](docs/bancada.png)
 
-## Itens
+## Items
 
-![Os 108 itens desenhados](docs/itens.png)
+![The 108 drawn items](docs/itens.png)
 
-São todos os itens do grupo de recursos do Slimefun (pós, lingotes, ligas, ouro de 4 a 24 quilates, cristais...), alguns do grupo de diversos, e 26 ferramentas e armas, cada uma com a sua cara: a Picareta Explosiva é de TNT com pavio, a de Fundidor tem o núcleo derretido, as de alma têm runa roxa, e assim por diante. Os arcos têm os quadros de puxar a corda. O tridente tem o ícone desenhado e, na mão, o modelo 3D comum.
+These are every item in Slimefun's resources group (dusts, ingots, alloys, 4 to 24 carat gold, crystals...), some from the misc group, and 26 tools and weapons, each with its own look: the Explosive Pickaxe is made of TNT with a fuse, the Smelter's Pickaxe has a molten core, the soulbound ones carry a purple rune, and so on. The bows have their pulling frames. The trident has a drawn icon and the regular 3D model in hand.
 
-O Slimefun dá a cada item um número próprio de `custom_model_data`. O pack do Java troca as definições dos itens do Minecraft para escolher o desenho por esse número, e os itens sem número continuam com a aparência normal. No Bedrock, o Geyser faz o mesmo com os mapeamentos de itens. Os arcos e o tridente ficam com a aparência normal no Bedrock, porque um item próprio do Geyser perde o carregar do arco e o arremesso do tridente.
+Slimefun gives each item its own `custom_model_data` number. The Java pack overrides Minecraft's item definitions to pick the drawing by that number, so items without a number keep their normal look. On Bedrock, Geyser does the same through its item mappings. Bows and the trident keep their normal look on Bedrock, because a Geyser custom item loses the bow's charging and the trident's throw.
 
-## Ajustes no Slimefun
+## Slimefun adjustments
 
-- Picareta Explosiva: o Slimefun quebra o 3x3 em volta do bloco seja ele o que for (terra, areia, madeira). Com o plugin, ela quebra em volta só o que uma picareta minera. A Pá Explosiva já se limita aos blocos de pá no próprio Slimefun.
-- Arco de Gelo: o Slimefun congela só jogadores; um mob acertado ganha dois segundos de lentidão, que quase não aparecem. Com o plugin, o mob acertado fica congelado (treme com o gelo) e parado por três segundos. Em jogadores, nada muda.
+- Explosive Pickaxe: Slimefun breaks the 3x3 around the block whatever it is (dirt, sand, wood). With the plugin, it only breaks the surrounding blocks a pickaxe can mine. The Explosive Shovel already keeps to shovel blocks in Slimefun itself.
+- Icy Bow: Slimefun freezes only players; a mob that gets hit just gets two seconds of slowness, which barely shows. With the plugin, a mob that gets hit freezes (it shakes with frost) and stays still for three seconds. Nothing changes for players.
 
-## Requisitos
+## Requirements
 
-- Paper 26.3. O resource pack é do formato 97.
-- Slimefun. O plugin foi testado com o Slimefun-Legacy 4.1.86 e usa a API de menus e de armazenamento de blocos dessa versão.
-- Geyser-Spigot, para compilar. No servidor ele é opcional: sem ele, ninguém joga pelo Bedrock e não há o que mudar.
-- Para gerar os packs: Python 3 com Pillow (`pip install pillow`).
+- Paper 26.3. The resource pack uses format 97.
+- Slimefun. The plugin was tested with Slimefun-Legacy 4.1.86 and uses that version's menu and block storage API.
+- Geyser-Spigot, to compile. It is optional on the server: without it nobody plays on Bedrock, and nothing needs changing.
+- To build the packs: Python 3 with Pillow (`pip install pillow`).
 
-## Instalação
+## Installation
 
-1. Compile, com JDK 21 ou mais novo:
+1. Compile with JDK 21 or newer:
 
    ```sh
-   PAPER_DIR=/caminho/do/servidor SLIMEFUN=/caminho/Slimefun.jar GEYSER=/caminho/Geyser-Spigot.jar ./build.sh
+   PAPER_DIR=/path/to/server SLIMEFUN=/path/to/Slimefun.jar GEYSER=/path/to/Geyser-Spigot.jar ./build.sh
    ```
 
-   `PAPER_DIR` é a pasta de um servidor Paper que já rodou uma vez: a API do Paper sai da pasta `libraries/` dele. Coloque o `SfBlocks.jar` gerado em `plugins/`.
-2. Inicie o servidor uma vez. O plugin grava `plugins/SfBlocks/states.txt`, com os estados de note block dessa versão do jogo. O `states.txt` deste repositório é o do Paper 26.3; para outra versão, copie o seu por cima.
-3. Gere os packs com `python make_packs.py`. Eles saem em `dist/`. Por padrão, as máquinas usam as texturas do Tech Reborn; com `python make_packs.py --machines drawn`, usam as desenhadas no `art.py`. Os números dos itens vêm do `items.txt`, que é o do Slimefun-Legacy 4.1.86; para outra versão do Slimefun, gere o seu com `/sfblocks items` e copie por cima.
-4. Java: hospede o `sfblocks-java.zip` em um endereço HTTP que os jogadores alcancem. Em `plugins/SfBlocks/config.yml`, coloque esse endereço em `pack-url` e o conteúdo de `dist/java.sha1` em `pack-sha1`. O pack é oferecido ao jogador quando ele entra, sem ser obrigatório.
-5. Bedrock: copie o `sfblocks-bedrock.mcpack` para `plugins/Geyser-Spigot/packs/` e os dois `.json` para `plugins/Geyser-Spigot/custom_mappings/`. No `config.yml` do Geyser, `enable-custom-content` precisa estar `true`.
-6. Reinicie o servidor.
+   `PAPER_DIR` is the folder of a Paper server that has run once: the Paper API comes from its `libraries/` folder. Put the resulting `SfBlocks.jar` in `plugins/`.
+2. Start the server once. The plugin writes `plugins/SfBlocks/states.txt`, with the note block states of that game version. The `states.txt` in this repository is Paper 26.3's; for another version, copy yours over it.
+3. Build the packs with `python make_packs.py`. They go to `dist/`. By default the machines use Tech Reborn's textures; with `python make_packs.py --machines drawn` they use the ones drawn in `art.py`. Item numbers come from `items.txt`, which is Slimefun-Legacy 4.1.86's; for another Slimefun version, generate yours with `/sfblocks items` and copy it over.
+4. Java: host `sfblocks-java.zip` at an HTTP address the players can reach. In `plugins/SfBlocks/config.yml`, put that address in `pack-url` and the contents of `dist/java.sha1` in `pack-sha1`. The pack is offered to players when they join, without being required.
+5. Bedrock: copy `sfblocks-bedrock.mcpack` to `plugins/Geyser-Spigot/packs/` and the two `.json` files to `plugins/Geyser-Spigot/custom_mappings/`. In Geyser's `config.yml`, `enable-custom-content` must be `true`.
+6. Restart the server.
 
-## Como funciona
+## How it works
 
-- Cada máquina é uma note block num estado só dela: o instrumento de uma cabeça de mob (zumbi, esqueleto ou creeper), uma nota de 0 a 15 e energizada, com um estado para cada uma das 4 direções. O resource pack desenha esses estados como a máquina no Java, e o Geyser faz o mesmo no Bedrock. O plugin devolve o estado quando um vizinho tenta mudá-lo.
-- As máquinas de processar são as máquinas elétricas do Slimefun sem a parte da energia.
-- No Java, com o pack, o fundo dos menus vem de um caractere da fonte do pack, colocado no título. Os slots decorativos e o botão de craftar, embaixo da seta, têm itens invisíveis.
-- No Bedrock, o plugin põe uma marca no começo do título dos menus das máquinas, e a tela de baú do pack do Bedrock desenha o fundo quando vê essa marca e a tira do título. Os slots decorativos e o botão de craftar aparecem vazios. O fundo conta com o pack integrado do Geyser, que mostra o menu de 5 linhas como um baú duplo cortado em 5 linhas.
-- Os desenhos dos itens e das máquinas desenhadas estão no `art.py`, como modelos de 16x16 e paletas: o `make_packs.py` gera os PNGs na hora. O `vanilla_items.json` tem as definições dos itens do Minecraft 26.3 que o pack estende, para os itens sem número do Slimefun continuarem iguais.
+- Each machine is a note block in a state of its own: the instrument of a mob head (zombie, skeleton or creeper), a note from 0 to 15, and powered, with one state for each of the 4 directions. The resource pack draws those states as the machine on Java, and Geyser does the same on Bedrock. The plugin restores the state when a neighbour tries to change it.
+- The processing machines are Slimefun's electric machines without the power part.
+- On Java, with the pack, the menu background comes from a glyph of the pack's font placed in the title. The filler slots and the craft button, under the arrow, hold invisible items.
+- On Bedrock, the plugin puts a marker at the start of the machine menus' titles, and the Bedrock pack's chest screen draws the background when it sees that marker and hides it from the title. The filler slots and the craft button show up empty. The background relies on Geyser's integrated pack, which shows the 5-row menu as a double chest cut down to 5 rows.
+- The item drawings and the drawn machines live in `art.py` as 16x16 templates and palettes: `make_packs.py` renders the PNGs on the fly. `vanilla_items.json` holds the Minecraft 26.3 definitions of the items the pack extends, so items without a Slimefun number stay the same.
 
-## Comandos
+## Commands
 
-Só para op (permissão `sfblocks.admin`):
+Ops only (permission `sfblocks.admin`):
 
-- `/sfblocks recipes`: quantas receitas cada máquina tem.
-- `/sfblocks state <x> <y> <z>`: o estado do bloco nessa posição e se ele é uma máquina compacta.
-- `/sfblocks items`: grava em `plugins/SfBlocks/items.txt` todos os itens do Slimefun, com o material e o número de `custom_model_data` de cada um.
-- `/sfblocks open <jogador> <x> <y> <z>`: abre para o jogador o menu da máquina nessa posição.
-- `/sfblocks selftest <x> <y> <z>`: coloca todas as máquinas a partir dessa posição, no mundo principal, testa estado, craft e processamento, e grava o resultado em `plugins/SfBlocks/selftest.txt`. Use só num servidor de teste.
+- `/sfblocks recipes`: how many recipes each machine has.
+- `/sfblocks state <x> <y> <z>`: the state of the block at that position and whether it is a compact machine.
+- `/sfblocks items`: writes every Slimefun item to `plugins/SfBlocks/items.txt`, with its material and `custom_model_data` number.
+- `/sfblocks open <player> <x> <y> <z>`: opens the menu of the machine at that position for the player.
+- `/sfblocks selftest <x> <y> <z>`: places every machine starting at that position, in the main world, tests state, crafting and processing, and writes the result to `plugins/SfBlocks/selftest.txt`. Only use it on a test server.
 
-## Limitações
+## Limitations
 
-- Uma note block comum, energizada e com uma cabeça de zumbi, esqueleto ou creeper em cima, aparece com a textura de uma máquina. Ela continua sendo uma note block comum.
-- Nas bancadas compactas, o upgrade de mochila não mantém o conteúdo da mochila, e as restrições de craft do Slimefun não se aplicam.
-- No Java sem o pack, as máquinas aparecem como note blocks, o menu fica sem o fundo desenhado, e o botão de craftar fica invisível: ele continua embaixo de onde fica a seta.
-- O Cow Hearder e o Martelo do ExtraTools não têm número de `custom_model_data`, então ficam sem desenho próprio.
-- Os nomes e as mensagens são em português.
+- A regular note block, powered and with a zombie, skeleton or creeper head on top, shows a machine's texture. It is still a regular note block.
+- In the compact tables, the backpack upgrade does not keep the backpack's contents, and Slimefun's crafting restrictions do not apply.
+- On Java without the pack, the machines show as note blocks, the menu has no drawn background, and the craft button is invisible: it is still under where the arrow would be.
+- The Cow Hearder and ExtraTools' Hammer have no `custom_model_data` number, so they have no drawing of their own.
+- Item names and messages are in Portuguese.
 
-## Créditos e licença
+## Credits and license
 
-As texturas padrão das máquinas são do [Tech Reborn](https://github.com/TechReborn/TechReborn), sob a licença MIT (`textures/LICENSE.md`), com arte de Prospector e Yulife. Os itens e as máquinas desenhadas são do próprio SfBlocks (`art.py`). O código está sob a GPL-3.0 (`LICENSE`).
+The default machine textures are from [Tech Reborn](https://github.com/TechReborn/TechReborn), under the MIT license (`textures/LICENSE.md`), with art by Prospector and Yulife. The items and the drawn machines are SfBlocks' own (`art.py`). The code is under the GPL-3.0 (`LICENSE`).
