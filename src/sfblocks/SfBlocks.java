@@ -67,8 +67,8 @@ public final class SfBlocks extends JavaPlugin implements SlimefunAddon, Listene
     private static final Instrument[] STATE_INSTRUMENTS = {Instrument.ZOMBIE, Instrument.SKELETON, Instrument.CREEPER};
     private static final int NOTES = 16;
 
-    /** One compact machine: its id, the multiblock it stands for, and how it works. */
-    record Machine(String id, String name, String multiblock, Kind kind, String lore) {
+    /** One compact machine: its id, the multiblock it stands for, and how it works. Names and lore are in lang/. */
+    record Machine(String id, String multiblock, Kind kind) {
         String model() {
             return id.toLowerCase(Locale.ROOT);
         }
@@ -78,39 +78,30 @@ public final class SfBlocks extends JavaPlugin implements SlimefunAddon, Listene
 
     // The order fixes each machine's note block states: never reorder, only append.
     static final List<Machine> MACHINES = List.of(
-        new Machine("COMPACT_ENHANCED_CRAFTING_TABLE", "Bancada Avançada Compacta", "ENHANCED_CRAFTING_TABLE", Kind.TABLE,
-            "Faz as receitas da Bancada Avançada"),
-        new Machine("COMPACT_MAGIC_WORKBENCH", "Bancada Mágica Compacta", "MAGIC_WORKBENCH", Kind.TABLE,
-            "Faz as receitas da Bancada Mágica"),
-        new Machine("COMPACT_ARMOR_FORGE", "Forja de Armaduras Compacta", "ARMOR_FORGE", Kind.TABLE,
-            "Faz as receitas da Forja de Armaduras"),
-        new Machine("COMPACT_SMELTERY", "Fundição Compacta", "SMELTERY", Kind.SMELTERY,
-            "Faz as receitas da Fundição"),
-        new Machine("COMPACT_ORE_GRINDER", "Triturador Compacto", "ORE_CRUSHER", Kind.ORE_GRINDER,
-            "Faz as receitas do Triturador de Minério e do Moedor"),
-        new Machine("COMPACT_ORE_WASHER", "Lavador de Minério Compacto", "ORE_WASHER", Kind.DUST_WASHER,
-            "Lava minério peneirado em pós"),
-        new Machine("COMPACT_PANNING_MACHINE", "Peneira Automática Compacta", "AUTOMATED_PANNING_MACHINE", Kind.GOLD_PAN,
-            "Peneira cascalho e areia de almas"),
-        new Machine("COMPACT_COMPRESSOR", "Compressor Compacto", "COMPRESSOR", Kind.PROCESSOR,
-            "Faz as receitas do Compressor"),
-        new Machine("COMPACT_PRESSURE_CHAMBER", "Câmara de Pressão Compacta", "PRESSURE_CHAMBER", Kind.PROCESSOR,
-            "Faz as receitas da Câmara de Pressão"),
-        new Machine("COMPACT_JUICER", "Espremedor Compacto", "JUICER", Kind.PROCESSOR,
-            "Faz as receitas do Espremedor"),
-        new Machine("COMPACT_TABLE_SAW", "Serra Compacta", "TABLE_SAW", Kind.PROCESSOR,
-            "Faz as receitas da Serra de Mesa"));
+        new Machine("COMPACT_ENHANCED_CRAFTING_TABLE", "ENHANCED_CRAFTING_TABLE", Kind.TABLE),
+        new Machine("COMPACT_MAGIC_WORKBENCH", "MAGIC_WORKBENCH", Kind.TABLE),
+        new Machine("COMPACT_ARMOR_FORGE", "ARMOR_FORGE", Kind.TABLE),
+        new Machine("COMPACT_SMELTERY", "SMELTERY", Kind.SMELTERY),
+        new Machine("COMPACT_ORE_GRINDER", "ORE_CRUSHER", Kind.ORE_GRINDER),
+        new Machine("COMPACT_ORE_WASHER", "ORE_WASHER", Kind.DUST_WASHER),
+        new Machine("COMPACT_PANNING_MACHINE", "AUTOMATED_PANNING_MACHINE", Kind.GOLD_PAN),
+        new Machine("COMPACT_COMPRESSOR", "COMPRESSOR", Kind.PROCESSOR),
+        new Machine("COMPACT_PRESSURE_CHAMBER", "PRESSURE_CHAMBER", Kind.PROCESSOR),
+        new Machine("COMPACT_JUICER", "JUICER", Kind.PROCESSOR),
+        new Machine("COMPACT_TABLE_SAW", "TABLE_SAW", Kind.PROCESSOR));
 
     private final Map<String, Machine> byId = new LinkedHashMap<>();
     private final List<Compact.Processor> processors = new ArrayList<>();
     private final Set<UUID> packLoaded = ConcurrentHashMap.newKeySet();
+    private Lang lang;
 
     @Override
     public void onEnable() {
         saveDefaultConfig();
+        lang = Lang.load(this, getConfig().getString("language", "en"));
         ItemStack icon = new ItemStack(Material.NOTE_BLOCK);
         ItemMeta iconMeta = icon.getItemMeta();
-        iconMeta.setDisplayName("§bMáquinas Compactas");
+        iconMeta.setDisplayName("§b" + lang.get("group"));
         iconMeta.setItemModel(new NamespacedKey(NS, "compact_enhanced_crafting_table"));
         icon.setItemMeta(iconMeta);
         ItemGroup group = new ItemGroup(new NamespacedKey(this, "compact_machines"), icon);
@@ -118,13 +109,13 @@ public final class SfBlocks extends JavaPlugin implements SlimefunAddon, Listene
 
         for (Machine m : MACHINES) {
             byId.put(m.id(), m);
-            SlimefunItemStack stack = new SlimefunItemStack(m.id(), Material.NOTE_BLOCK, "&b" + m.name(), meta -> {
-                meta.setLore(List.of("§7" + m.lore(), "§7Máquina compacta: um bloco só, sem energia"));
+            SlimefunItemStack stack = new SlimefunItemStack(m.id(), Material.NOTE_BLOCK, "&b" + lang.name(m.id()), meta -> {
+                meta.setLore(List.of("§7" + lang.lore(m.id()), "§7" + lang.get("machine_lore")));
                 meta.setItemModel(new NamespacedKey(NS, m.model()));
             });
             ItemStack[] recipe = structure(m.multiblock());
             switch (m.kind()) {
-                case TABLE -> new Compact.Table(group, stack, RecipeType.ENHANCED_CRAFTING_TABLE, recipe, m.multiblock()).register(this);
+                case TABLE -> new Compact.Table(group, stack, RecipeType.ENHANCED_CRAFTING_TABLE, recipe, m.multiblock(), lang).register(this);
                 case SMELTERY -> noPower(new Compact.Smeltery(group, stack, RecipeType.ENHANCED_CRAFTING_TABLE, recipe), 4);
                 case ORE_GRINDER -> noPower(new Compact.OreGrinder(group, stack, RecipeType.ENHANCED_CRAFTING_TABLE, recipe), 2);
                 case DUST_WASHER -> noPower(new Compact.DustWasher(group, stack, RecipeType.ENHANCED_CRAFTING_TABLE, recipe), 2);
@@ -292,7 +283,7 @@ public final class SfBlocks extends JavaPlugin implements SlimefunAddon, Listene
             return;
         }
         e.getPlayer().addResourcePack(UUID.nameUUIDFromBytes((NS + sha1).getBytes(StandardCharsets.UTF_8)), url,
-            HexFormat.of().parseHex(sha1), "Texturas das máquinas compactas do Slimefun", false);
+            HexFormat.of().parseHex(sha1), lang.get("pack_prompt"), false);
     }
 
     @EventHandler
@@ -330,7 +321,7 @@ public final class SfBlocks extends JavaPlugin implements SlimefunAddon, Listene
                 case SMELTERY -> "sfb_smeltery";
                 default -> "sfb_machine";
             };
-            e.titleOverride(Component.text(marker + m.name()));
+            e.titleOverride(Component.text(marker + lang.name(m.id())));
             return;
         }
         if (!packLoaded.contains(p.getUniqueId())) {
@@ -343,7 +334,7 @@ public final class SfBlocks extends JavaPlugin implements SlimefunAddon, Listene
         };
         // F001 steps back to the menu's left edge, F002 back to where the title text starts.
         e.titleOverride(Component.text("\uF001" + background + "\uF002", NamedTextColor.WHITE).font(Key.key(NS, "gui"))
-            .append(Component.text(m.name(), TextColor.color(0x404040)).font(Key.key("minecraft", "default"))));
+            .append(Component.text(lang.name(m.id()), TextColor.color(0x404040)).font(Key.key("minecraft", "default"))));
     }
 
     // Geyser answers the Java pack as loaded for Bedrock players, who can't draw it.
@@ -432,7 +423,7 @@ public final class SfBlocks extends JavaPlugin implements SlimefunAddon, Listene
                 + " vanilla recipe=" + (Bukkit.getRecipe(new NamespacedKey(this, "compact_enhanced_crafting_table")) != null));
             return true;
         }
-        sender.sendMessage("SfBlocks: " + MACHINES.size() + " máquinas compactas");
+        sender.sendMessage("SfBlocks: " + MACHINES.size() + " compact machines");
         return true;
     }
 

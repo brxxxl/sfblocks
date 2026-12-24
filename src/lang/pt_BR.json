@@ -1,0 +1,25 @@
+{
+  "group": "Máquinas Compactas",
+  "machine_lore": "Máquina compacta: um bloco só, sem energia",
+  "pack_prompt": "Texturas das máquinas compactas do Slimefun",
+  "craft": "Craftar",
+  "craft_hint": "Monte a receita na grade 3x3 e clique na seta",
+  "machine_unavailable": "Máquina indisponível.",
+  "recipe_without_result": "Receita sem resultado.",
+  "output_full": "A saída da máquina está cheia.",
+  "no_recipe": "Nenhuma receita com esses itens nessa posição.",
+  "compact_machine": "Máquina compacta",
+  "machines": {
+    "COMPACT_ENHANCED_CRAFTING_TABLE": ["Bancada Avançada Compacta", "Faz as receitas da Bancada Avançada"],
+    "COMPACT_MAGIC_WORKBENCH": ["Bancada Mágica Compacta", "Faz as receitas da Bancada Mágica"],
+    "COMPACT_ARMOR_FORGE": ["Forja de Armaduras Compacta", "Faz as receitas da Forja de Armaduras"],
+    "COMPACT_SMELTERY": ["Fundição Compacta", "Faz as receitas da Fundição"],
+    "COMPACT_ORE_GRINDER": ["Triturador Compacto", "Faz as receitas do Triturador de Minério e do Moedor"],
+    "COMPACT_ORE_WASHER": ["Lavador de Minério Compacto", "Lava minério peneirado em pós"],
+    "COMPACT_PANNING_MACHINE": ["Peneira Automática Compacta", "Peneira cascalho e areia de almas"],
+    "COMPACT_COMPRESSOR": ["Compressor Compacto", "Faz as receitas do Compressor"],
+    "COMPACT_PRESSURE_CHAMBER": ["Câmara de Pressão Compacta", "Faz as receitas da Câmara de Pressão"],
+    "COMPACT_JUICER": ["Espremedor Compacto", "Faz as receitas do Espremedor"],
+    "COMPACT_TABLE_SAW": ["Serra Compacta", "Faz as receitas da Serra de Mesa"]
+  }
+}

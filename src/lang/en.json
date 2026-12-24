@@ -1,0 +1,25 @@
+{
+  "group": "Compact Machines",
+  "machine_lore": "Compact machine: one block, no power",
+  "pack_prompt": "Textures for the compact Slimefun machines",
+  "craft": "Craft",
+  "craft_hint": "Lay out the recipe in the 3x3 grid and click the arrow",
+  "machine_unavailable": "Machine unavailable.",
+  "recipe_without_result": "Recipe without a result.",
+  "output_full": "The machine's output is full.",
+  "no_recipe": "No recipe with these items in these slots.",
+  "compact_machine": "Compact machine",
+  "machines": {
+    "COMPACT_ENHANCED_CRAFTING_TABLE": ["Compact Crafting Table", "Makes the Enhanced Crafting Table's recipes"],
+    "COMPACT_MAGIC_WORKBENCH": ["Compact Magic Workbench", "Makes the Magic Workbench's recipes"],
+    "COMPACT_ARMOR_FORGE": ["Compact Armor Forge", "Makes the Armor Forge's recipes"],
+    "COMPACT_SMELTERY": ["Compact Smeltery", "Makes the Smeltery's recipes"],
+    "COMPACT_ORE_GRINDER": ["Compact Ore Grinder", "Makes the Ore Crusher's and the Grind Stone's recipes"],
+    "COMPACT_ORE_WASHER": ["Compact Ore Washer", "Washes sifted ore into dusts"],
+    "COMPACT_PANNING_MACHINE": ["Compact Panning Machine", "Pans gravel and soul sand"],
+    "COMPACT_COMPRESSOR": ["Compact Compressor", "Makes the Compressor's recipes"],
+    "COMPACT_PRESSURE_CHAMBER": ["Compact Pressure Chamber", "Makes the Pressure Chamber's recipes"],
+    "COMPACT_JUICER": ["Compact Juicer", "Makes the Juicer's recipes"],
+    "COMPACT_TABLE_SAW": ["Compact Table Saw", "Makes the Table Saw's recipes"]
+  }
+}

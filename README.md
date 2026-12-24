@@ -4,33 +4,33 @@ Compact machines for Slimefun. Each machine is a single block that needs no powe
 
 The pack also draws 108 Slimefun items (resources, tools and weapons), and the plugin adjusts two Slimefun tools: the Explosive Pickaxe and the Icy Bow.
 
-![The 11 machines on Java](docs/blocos.png)
+![The 11 machines on Java](docs/machines.png)
 
 ## Machines
 
-| In-game name | ID | What it does |
+| Machine | ID | What it does |
 | --- | --- | --- |
-| Bancada Avançada Compacta | `COMPACT_ENHANCED_CRAFTING_TABLE` | Enhanced Crafting Table recipes |
-| Bancada Mágica Compacta | `COMPACT_MAGIC_WORKBENCH` | Magic Workbench recipes |
-| Forja de Armaduras Compacta | `COMPACT_ARMOR_FORGE` | Armor Forge recipes |
-| Fundição Compacta | `COMPACT_SMELTERY` | Smeltery recipes |
-| Triturador Compacto | `COMPACT_ORE_GRINDER` | Ore Crusher and Grind Stone recipes |
-| Lavador de Minério Compacto | `COMPACT_ORE_WASHER` | Washes sifted ore into dusts |
-| Peneira Automática Compacta | `COMPACT_PANNING_MACHINE` | Pans gravel and soul sand |
-| Compressor Compacto | `COMPACT_COMPRESSOR` | Compressor recipes |
-| Câmara de Pressão Compacta | `COMPACT_PRESSURE_CHAMBER` | Pressure Chamber recipes |
-| Espremedor Compacto | `COMPACT_JUICER` | Juicer recipes |
-| Serra Compacta | `COMPACT_TABLE_SAW` | Table Saw recipes |
+| Compact Crafting Table | `COMPACT_ENHANCED_CRAFTING_TABLE` | Enhanced Crafting Table recipes |
+| Compact Magic Workbench | `COMPACT_MAGIC_WORKBENCH` | Magic Workbench recipes |
+| Compact Armor Forge | `COMPACT_ARMOR_FORGE` | Armor Forge recipes |
+| Compact Smeltery | `COMPACT_SMELTERY` | Smeltery recipes |
+| Compact Ore Grinder | `COMPACT_ORE_GRINDER` | Ore Crusher and Grind Stone recipes |
+| Compact Ore Washer | `COMPACT_ORE_WASHER` | Washes sifted ore into dusts |
+| Compact Panning Machine | `COMPACT_PANNING_MACHINE` | Pans gravel and soul sand |
+| Compact Compressor | `COMPACT_COMPRESSOR` | Compressor recipes |
+| Compact Pressure Chamber | `COMPACT_PRESSURE_CHAMBER` | Pressure Chamber recipes |
+| Compact Juicer | `COMPACT_JUICER` | Juicer recipes |
+| Compact Table Saw | `COMPACT_TABLE_SAW` | Table Saw recipes |
 
-They are in the Slimefun guide, in the "Máquinas Compactas" group. Each one is crafted in the Enhanced Crafting Table, with the blocks of the matching multiblock as its recipe. The Compact Enhanced Crafting Table can also be made in a regular crafting table: a crafting table on top of a dispenser.
+They are in the Slimefun guide, in the "Compact Machines" group. Each one is crafted in the Enhanced Crafting Table, with the blocks of the matching multiblock as its recipe. The Compact Crafting Table can also be made in a regular crafting table: a crafting table on top of a dispenser.
 
 The compact tables have a 3x3 grid: lay out the recipe and click the arrow. The other machines process whatever goes into the left slots on their own and put the result in the right slots. Breaking a machine gives back the block and whatever was inside.
 
-![Compact Enhanced Crafting Table on Java](docs/bancada.png)
+![Compact Crafting Table on Java, with drawn tools in the inventory](docs/menu.png)
 
 ## Items
 
-![The 108 drawn items](docs/itens.png)
+![The 108 drawn items](docs/items.png)
 
 These are every item in Slimefun's resources group (dusts, ingots, alloys, 4 to 24 carat gold, crystals...), some from the misc group, and 26 tools and weapons, each with its own look: the Explosive Pickaxe is made of TNT with a fuse, the Smelter's Pickaxe has a molten core, the soulbound ones carry a purple rune, and so on. The bows have their pulling frames. The trident has a drawn icon and the regular 3D model in hand.
 
@@ -58,8 +58,8 @@ Slimefun gives each item its own `custom_model_data` number. The Java pack overr
 
    `PAPER_DIR` is the folder of a Paper server that has run once: the Paper API comes from its `libraries/` folder. Put the resulting `SfBlocks.jar` in `plugins/`.
 2. Start the server once. The plugin writes `plugins/SfBlocks/states.txt`, with the note block states of that game version. The `states.txt` in this repository is Paper 26.3's; for another version, copy yours over it.
-3. Build the packs with `python make_packs.py`. They go to `dist/`. By default the machines use Tech Reborn's textures; with `python make_packs.py --machines drawn` they use the ones drawn in `art.py`. Item numbers come from `items.txt`, which is Slimefun-Legacy 4.1.86's; for another Slimefun version, generate yours with `/sfblocks items` and copy it over.
-4. Java: host `sfblocks-java.zip` at an HTTP address the players can reach. In `plugins/SfBlocks/config.yml`, put that address in `pack-url` and the contents of `dist/java.sha1` in `pack-sha1`. The pack is offered to players when they join, without being required.
+3. Build the packs with `python make_packs.py`. They go to `dist/`. By default the machines use Tech Reborn's textures; with `--machines drawn` they use the ones drawn in `art.py`. `--language pt_BR` gives Bedrock the Portuguese machine names (the default is `en`). Item numbers come from `items.txt`, which is Slimefun-Legacy 4.1.86's; for another Slimefun version, generate yours with `/sfblocks items` and copy it over.
+4. Java: host `sfblocks-java.zip` at an HTTP address the players can reach. In `plugins/SfBlocks/config.yml`, put that address in `pack-url` and the contents of `dist/java.sha1` in `pack-sha1`. `language` there picks the in-game text: `en` (the default) or `pt_BR`. The pack is offered to players when they join, without being required.
 5. Bedrock: copy `sfblocks-bedrock.mcpack` to `plugins/Geyser-Spigot/packs/` and the two `.json` files to `plugins/Geyser-Spigot/custom_mappings/`. In Geyser's `config.yml`, `enable-custom-content` must be `true`.
 6. Restart the server.
 
@@ -87,7 +87,7 @@ Ops only (permission `sfblocks.admin`):
 - In the compact tables, the backpack upgrade does not keep the backpack's contents, and Slimefun's crafting restrictions do not apply.
 - On Java without the pack, the machines show as note blocks, the menu has no drawn background, and the craft button is invisible: it is still under where the arrow would be.
 - The Cow Hearder and ExtraTools' Hammer have no `custom_model_data` number, so they have no drawing of their own.
-- Item names and messages are in Portuguese.
+- The in-game text comes in English and Brazilian Portuguese (`src/lang/`); another language is one more file there.
 
 ## Credits and license
 

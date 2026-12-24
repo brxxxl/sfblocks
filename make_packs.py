@@ -7,15 +7,17 @@ pack extends, so items without a Slimefun number keep their look).
 Outputs in dist/: sfblocks-java.zip (server resource pack), sfblocks-bedrock.mcpack (Geyser packs/),
 sfblocks_blocks.json and sfblocks_items.json (Geyser custom_mappings/), java.sha1.
 
-Usage: python make_packs.py [--machines techreborn|drawn]   (machine textures: Tech Reborn's, the default, or art.py's)
+Usage: python make_packs.py [--machines techreborn|drawn] [--language en|pt_BR]
+  --machines  machine textures: Tech Reborn's (the default) or art.py's
+  --language  the machine names Bedrock shows, from src/lang/<language>.json (the plugin's language)
 """
 
+import argparse
 import hashlib
 import io
 import json
 import re
 import shutil
-import sys
 import uuid
 import zipfile
 from pathlib import Path
@@ -28,8 +30,12 @@ HERE = Path(__file__).parent
 TR = HERE / "textures"
 DIST = HERE / "dist"
 
-MACHINE_ART = sys.argv[sys.argv.index("--machines") + 1] if "--machines" in sys.argv else "techreborn"
-assert MACHINE_ART in ("techreborn", "drawn"), MACHINE_ART
+ARGS = argparse.ArgumentParser(description="Builds the SfBlocks packs and Geyser mappings into dist/.")
+ARGS.add_argument("--machines", choices=("techreborn", "drawn"), default="techreborn")
+ARGS.add_argument("--language", default="en")
+ARGS = ARGS.parse_args()
+MACHINE_ART = ARGS.machines
+LANG = json.loads((HERE / "src" / "lang" / f"{ARGS.language}.json").read_text(encoding="utf-8"))
 
 CREDITS = (
     "Machine textures from Tech Reborn (https://github.com/TechReborn/TechReborn), MIT License,\n"
@@ -38,21 +44,25 @@ CREDITS = (
     if MACHINE_ART == "techreborn" else "Machine and item textures drawn by SfBlocks (art.py).\n"
 )
 
-# model id -> (front, top, side, hue shift in degrees for a recoloured front, Portuguese name)
+# model id -> (front, top, side, hue shift in degrees for a recoloured front)
 T1_TOP, T1_SIDE = "tier1_machines_machine_top.png", "tier1_machines_machine_side.png"
 MACHINES = {
-    "compact_enhanced_crafting_table": ("tier1_machines_auto_crafting_table_front.png", "tier1_machines_auto_crafting_table_top.png", T1_SIDE, 0, "Bancada Avançada Compacta"),
-    "compact_magic_workbench": ("tier1_machines_chemical_reactor_front_off.png", T1_TOP, T1_SIDE, 0, "Bancada Mágica Compacta"),
-    "compact_armor_forge": ("tier1_machines_rolling_machine_front_off.png", T1_TOP, T1_SIDE, 0, "Forja de Armaduras Compacta"),
-    "compact_smeltery": ("tier1_machines_alloy_smelter_front_off.png", T1_TOP, T1_SIDE, 0, "Fundição Compacta"),
-    "compact_ore_grinder": ("tier1_machines_grinder_front_off.png", "tier1_machines_grinder_top_off.png", T1_SIDE, 0, "Triturador Compacto"),
-    "compact_ore_washer": ("tier1_machines_extractor_front_off.png", T1_TOP, T1_SIDE, 0, "Lavador de Minério Compacto"),
-    "compact_panning_machine": ("tier0_machines_iron_furnace_front_off.png", "tier0_machines_machine_top.png", "tier0_machines_machine_side.png", 0, "Peneira Automática Compacta"),
-    "compact_compressor": ("tier1_machines_compressor_front_off.png", T1_TOP, T1_SIDE, 0, "Compressor Compacto"),
-    "compact_pressure_chamber": ("tier1_machines_compressor_front_off.png", T1_TOP, T1_SIDE, 200, "Câmara de Pressão Compacta"),
-    "compact_juicer": ("tier1_machines_extractor_front_off.png", T1_TOP, T1_SIDE, 140, "Espremedor Compacto"),
-    "compact_table_saw": ("tier2_machines_industrial_sawmill_front_off.png", "tier2_machines_machine_top.png", T1_SIDE, 0, "Serra Compacta"),
+    "compact_enhanced_crafting_table": ("tier1_machines_auto_crafting_table_front.png", "tier1_machines_auto_crafting_table_top.png", T1_SIDE, 0),
+    "compact_magic_workbench": ("tier1_machines_chemical_reactor_front_off.png", T1_TOP, T1_SIDE, 0),
+    "compact_armor_forge": ("tier1_machines_rolling_machine_front_off.png", T1_TOP, T1_SIDE, 0),
+    "compact_smeltery": ("tier1_machines_alloy_smelter_front_off.png", T1_TOP, T1_SIDE, 0),
+    "compact_ore_grinder": ("tier1_machines_grinder_front_off.png", "tier1_machines_grinder_top_off.png", T1_SIDE, 0),
+    "compact_ore_washer": ("tier1_machines_extractor_front_off.png", T1_TOP, T1_SIDE, 0),
+    "compact_panning_machine": ("tier0_machines_iron_furnace_front_off.png", "tier0_machines_machine_top.png", "tier0_machines_machine_side.png", 0),
+    "compact_compressor": ("tier1_machines_compressor_front_off.png", T1_TOP, T1_SIDE, 0),
+    "compact_pressure_chamber": ("tier1_machines_compressor_front_off.png", T1_TOP, T1_SIDE, 200),
+    "compact_juicer": ("tier1_machines_extractor_front_off.png", T1_TOP, T1_SIDE, 140),
+    "compact_table_saw": ("tier2_machines_industrial_sawmill_front_off.png", "tier2_machines_machine_top.png", T1_SIDE, 0),
 }
+def machine_name(model):
+    return LANG["machines"][model.upper()][0]
+
+
 FACING_Y = {"north": 0, "east": 90, "south": 180, "west": 270}
 
 
@@ -78,7 +88,7 @@ def face_png(model, face):
     """The machine's front, top or side texture."""
     if MACHINE_ART == "drawn":
         return img_bytes(art.machine_face(model, face))
-    front, top, side, hue, _ = MACHINES[model]
+    front, top, side, hue = MACHINES[model]
     return png({"front": front, "top": top, "side": side}[face], hue if face == "front" else 0)
 
 
@@ -213,7 +223,7 @@ def gui_font():
 def java_pack(instruments, ours, items):
     files = {
         "pack.mcmeta": dump({"pack": {
-            "description": "SfBlocks: máquinas compactas do Slimefun. Texturas: Tech Reborn (MIT), Prospector e Yulife",
+            "description": "SfBlocks: compact Slimefun machines and items",
             "min_format": [97, 0], "max_format": [97, 1]}}),
         "credits.txt": CREDITS.encode(),
     }
@@ -233,7 +243,7 @@ def java_pack(instruments, ours, items):
     missing = set(ours) - set(variants)
     assert not missing, missing
     files["assets/minecraft/blockstates/note_block.json"] = dump({"variants": variants})
-    for model, (front, top, side, hue, _) in MACHINES.items():
+    for model, (front, top, side, hue) in MACHINES.items():
         files[f"assets/sfblocks/models/block/{model}.json"] = dump({
             "parent": "minecraft:block/orientable",
             "textures": {"front": f"sfblocks:block/{model}_front", "top": f"sfblocks:block/{model}_top",
@@ -327,7 +337,7 @@ def bedrock_pack(ours, items):
     ns = uuid.UUID("5f0b1ac0-0000-4000-8000-000000000001")
     files["manifest.json"] = dump({
         "format_version": 2,
-        "header": {"name": "SfBlocks", "description": "Máquinas compactas e itens do Slimefun",
+        "header": {"name": "SfBlocks", "description": "Compact Slimefun machines and items",
                    "uuid": str(uuid.uuid5(ns, "header")), "version": version, "min_engine_version": [1, 21, 0]},
         "modules": [{"type": "resources", "uuid": str(uuid.uuid5(ns, "resources")), "version": version}]})
     return zip_bytes(files)
@@ -343,11 +353,11 @@ def geyser_blocks(ours):
     overrides = {}
     for key, (model, facing) in sorted(ours.items()):
         # Geyser wants the properties in alphabetical order: instrument, note, powered (already so).
-        overrides[key] = {"display_name": MACHINES[model][4], "material_instances": faces(model, facing)}
+        overrides[key] = {"display_name": machine_name(model), "material_instances": faces(model, facing)}
     first_model = next(iter(MACHINES))
     return dump({"format_version": 1, "blocks": {"minecraft:note_block": {
         "name": "sfblocks_machine",
-        "display_name": "Máquina compacta",
+        "display_name": LANG["compact_machine"],
         "geometry": "minecraft:geometry.full_block",
         "material_instances": faces(first_model, "north"),
         "only_override_states": True,
@@ -357,7 +367,7 @@ def geyser_blocks(ours):
 def geyser_items(items):
     defs = {"minecraft:note_block": [
         {"type": "definition", "model": f"sfblocks:{model}", "bedrock_identifier": f"sfblocks:{model}",
-         "display_name": MACHINES[model][4], "bedrock_options": {"icon": f"sfblocks_{model}"}}
+         "display_name": machine_name(model), "bedrock_options": {"icon": f"sfblocks_{model}"}}
         for model in MACHINES]}
     # The menu's filler panes and craft button carry item_model minecraft:air (invisible on Java).
     has_model = {"type": "condition", "property": "has_component", "component": "minecraft:item_model"}

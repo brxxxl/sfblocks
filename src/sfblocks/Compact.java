@@ -289,10 +289,12 @@ final class Compact {
         static final int[] CRAFT = {22, 23};  // under the arrow the pack draws
         static final int OUTPUT = 24;
         private final String multiblock;
+        private final Lang lang;
 
-        Table(ItemGroup g, SlimefunItemStack i, RecipeType t, ItemStack[] r, String multiblock) {
+        Table(ItemGroup g, SlimefunItemStack i, RecipeType t, ItemStack[] r, String multiblock, Lang lang) {
             super(g, i, t, r);
             this.multiblock = multiblock;
+            this.lang = lang;
             new BlockMenuPreset(getId(), ChatColor.stripColor(getItemName())) {
                 @Override
                 public void init() {
@@ -304,8 +306,8 @@ final class Compact {
                     // Invisible on Java, where the arrow is drawn; a crafting table on Bedrock.
                     ItemStack button = new ItemStack(Material.CRAFTING_TABLE);
                     ItemMeta meta = button.getItemMeta();
-                    meta.setDisplayName("§aCraftar");
-                    meta.setLore(List.of("§7Monte a receita na grade 3x3 e clique na seta"));
+                    meta.setDisplayName("§a" + lang.get("craft"));
+                    meta.setLore(List.of("§7" + lang.get("craft_hint")));
                     meta.setItemModel(NamespacedKey.minecraft("air"));
                     button.setItemMeta(meta);
                     for (int s : CRAFT) {
@@ -361,7 +363,7 @@ final class Compact {
         // Same rule as the multiblock: every slot matches the recipe's slot exactly; one of each is used. Null when crafted.
         String craft(BlockMenu menu) {
             if (!(SlimefunItem.getById(multiblock) instanceof MultiBlockMachine mb)) {
-                return "Máquina indisponível.";
+                return lang.get("machine_unavailable");
             }
             ItemStack[] grid = new ItemStack[9];
             for (int s = 0; s < 9; s++) {
@@ -374,11 +376,11 @@ final class Compact {
                 }
                 ItemStack[] outs = nonEmpty(r.get(i + 1));
                 if (outs.length == 0) {
-                    return "Receita sem resultado.";
+                    return lang.get("recipe_without_result");
                 }
                 ItemStack out = outs[0].clone();
                 if (!menu.fits(out, OUTPUT)) {
-                    return "A saída da máquina está cheia.";
+                    return lang.get("output_full");
                 }
                 for (int s = 0; s < 9; s++) {
                     if (grid[s] != null && !grid[s].getType().isAir()) {
@@ -388,7 +390,7 @@ final class Compact {
                 menu.pushItem(out, OUTPUT);
                 return null;
             }
-            return "Nenhuma receita com esses itens nessa posição.";
+            return lang.get("no_recipe");
         }
 
         List<ItemStack[]> recipes() {

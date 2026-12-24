@@ -1,3 +1,5 @@
 # Java resource pack with the compact machine textures, sent to players on join (empty url: not sent).
 pack-url: ""
 pack-sha1: ""
+# Language of the machine names, lore and messages: a file in lang/ inside the jar (en, pt_BR).
+language: en
